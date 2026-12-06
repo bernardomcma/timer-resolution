@@ -1,0 +1,19 @@
+# Build outputs
+build/
+*.exe
+*.o
+*.obj
+*.pdb
+*.ilk
+
+# Local agent / skill caches
+.agents/
+.claude/
+.taste-skill/
+skills-lock.json
+
+# IDE / OS
+.vscode/
+.vs/
+Thumbs.db
+Desktop.ini
