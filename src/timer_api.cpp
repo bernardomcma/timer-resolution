@@ -240,7 +240,44 @@ bool TimerController::IsAutoStartEnabled() {
         nullptr,
         nullptr,
         &size);
-    return (res == ERROR_SUCCESS && size > 0);
+    if (res != ERROR_SUCCESS || size <= sizeof(wchar_t)) {
+        return false;
+    }
+
+    std::wstring regCmd(size / sizeof(wchar_t), L'\0');
+    res = RegGetValueW(
+        HKEY_CURRENT_USER,
+        kRunRegPath,
+        kRunValueName,
+        RRF_RT_REG_SZ,
+        nullptr,
+        &regCmd[0],
+        &size);
+    if (res != ERROR_SUCCESS) {
+        return false;
+    }
+    while (!regCmd.empty() && regCmd.back() == L'\0') {
+        regCmd.pop_back();
+    }
+
+    std::wstring regExe;
+    if (!regCmd.empty() && regCmd.front() == L'"') {
+        size_t closeQuote = regCmd.find(L'"', 1);
+        if (closeQuote != std::wstring::npos) {
+            regExe = regCmd.substr(1, closeQuote - 1);
+        }
+    } else {
+        size_t space = regCmd.find(L' ');
+        regExe = (space != std::wstring::npos) ? regCmd.substr(0, space) : regCmd;
+    }
+
+    wchar_t exePath[MAX_PATH]{};
+    DWORD len = GetModuleFileNameW(nullptr, exePath, MAX_PATH);
+    if (len == 0 || len >= MAX_PATH) {
+        return false;
+    }
+
+    return _wcsicmp(regExe.c_str(), exePath) == 0;
 }
 
 bool TimerController::SetAutoStartEnabled(bool enable) {
